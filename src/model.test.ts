@@ -16,6 +16,8 @@ describe('SkillSwap community state', () => {
     expect(state.exchanges.filter((item) => item.status === 'completed')).toHaveLength(1)
     expect(state.exchanges.filter((item) => !['completed', 'cancelled'].includes(item.status))).toHaveLength(4)
     expect(state.exchanges.some((item) => item.person === 'Maya Patel')).toBe(false)
+    expect(state.transactions.some((item) => item.label.includes('Maya Patel'))).toBe(false)
+    expect(state.transactions.find((item) => item.id === 'tx-opening')?.label).toBe('Welcome to SkillSwap!')
     expect(state.transactions.reduce((sum, item) => sum + item.delta, 0)).toBe(state.totalUnits)
     expect(state.transactions.map((item) => item.delta)).toEqual([-2, 4])
   })
@@ -102,7 +104,7 @@ describe('SkillSwap community state', () => {
         { ...current.exchanges.find((item) => item.status === 'completed')!, id: 'seed-excel-complete', sourceId: 'seed-excel-complete', person: 'Maya Patel' },
       ],
       transactions: [
-        ...current.transactions.map((transaction) => transaction.id === 'tx-opening' ? { ...transaction, detail: 'Fictional opening balance · 1.5 credits', delta: 3 } : transaction),
+        ...current.transactions.map((transaction) => transaction.id === 'tx-opening' ? { ...transaction, label: 'Beginning time-credit allocation', detail: 'Fictional opening balance · 1.5 credits', delta: 3 } : transaction),
         { id: 'tx-excel-start', label: 'Excel help for Maya Patel', detail: '30 minutes · Excel basics', delta: 1, date: 'Nov 2026' },
       ],
     }

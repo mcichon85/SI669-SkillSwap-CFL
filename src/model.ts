@@ -1,4 +1,4 @@
-export type Screen = 'discover' | 'requests' | 'post' | 'exchanges' | 'profile' | 'detail' | 'booking' | 'booking-success' | 'exchange-detail' | 'request-detail' | 'how-it-works' | 'swap-path' | 'guidelines'
+export type Screen = 'discover' | 'requests' | 'post' | 'exchanges' | 'profile' | 'transaction-history' | 'detail' | 'booking' | 'booking-success' | 'exchange-detail' | 'request-detail' | 'how-it-works' | 'swap-path' | 'guidelines'
 export type Status = 'awaiting_acceptance' | 'confirmed' | 'in_progress' | 'awaiting_completion_confirmation' | 'completed' | 'cancelled'
 export type ExchangeKind = 'receive' | 'provide'
 
@@ -26,14 +26,16 @@ export const STARTING_UNITS = 2
 export const LISTINGS: Listing[] = [
   { id: 'jordan-bike', owner: 'Jordan Lee', initials: 'JL', title: 'Quick bike tune-up', category: 'Repairs', description: 'Basic tire checks and bike adjustments. Parts are not included.', minutes: 30, units: 1, distance: '0.3 mi', availability: 'Today', rating: '4.9', reviews: 18 },
   { id: 'sofia-spanish', owner: 'Sofia Rivera', initials: 'SR', title: 'Conversational Spanish', category: 'Language', description: 'Relaxed conversation practice for beginners.', minutes: 60, units: 2, distance: '0.6 mi', availability: 'Wednesday', rating: '5.0', reviews: 12 },
-  { id: 'priya-resume', owner: 'Priya Shah', initials: 'PS', title: 'Résumé feedback', category: 'Creative', description: 'Clear, practical feedback for your next application.', minutes: 30, units: 1, distance: '0.4 mi', availability: 'Tomorrow', rating: '4.9', reviews: 9 },
+  { id: 'noah-excel', owner: 'Noah Williams', initials: 'NW', title: 'Excel tutoring', category: 'Tutoring', description: 'Step-by-step help with formulas, tables, and class spreadsheets.', minutes: 30, units: 1, distance: '0.7 mi', availability: 'Tomorrow', rating: '4.9', reviews: 14 },
+  { id: 'priya-resume', owner: 'Priya Shah', initials: 'PS', title: 'Résumé feedback', category: 'Tutoring', description: 'Clear, practical feedback for your next application.', minutes: 30, units: 1, distance: '0.4 mi', availability: 'Tomorrow', rating: '4.9', reviews: 9 },
   { id: 'marcus-laptop', owner: 'Marcus Chen', initials: 'MC', title: 'Laptop troubleshooting', category: 'Tech', description: 'Help with updates, slow laptops, and setup.', minutes: 60, units: 2, distance: '0.8 mi', availability: 'Thursday', rating: '4.8', reviews: 21 },
   { id: 'emma-guitar', owner: 'Emma Brooks', initials: 'EB', title: 'Beginner guitar', category: 'Creative', description: 'Learn a few chords and play your first song.', minutes: 30, units: 1, distance: '0.5 mi', availability: 'Friday', rating: '5.0', reviews: 7 },
   { id: 'noah-stats', owner: 'Noah Williams', initials: 'NW', title: 'Intro statistics help', category: 'Tutoring', description: 'Friendly help with core concepts and homework.', minutes: 60, units: 2, distance: '0.7 mi', availability: 'Tomorrow', rating: '4.9', reviews: 14 },
+  { id: 'isabella-watercolor', owner: 'Isabella Turner', initials: 'IT', title: 'Watercolor painting', category: 'Creative', description: 'Try simple watercolor techniques and paint a small campus scene.', minutes: 60, units: 2, distance: '0.5 mi', availability: 'Friday', rating: '5.0', reviews: 6 },
 ]
 export const CATEGORIES = ['All', 'Tech', 'Tutoring', 'Repairs', 'Creative', 'Language']
 export const COMMUNITY_REQUESTS: CommunityRequest[] = [
-  { id: 'maya-excel', owner: 'Maya Patel', initials: 'MP', title: 'Excel formulas', description: 'I’m making a class budget spreadsheet and need help with SUM and basic formulas.', minutes: 30, units: 1, time: 'Tomorrow afternoon', location: 'Online or campus library', category: 'Tech' },
+  { id: 'maya-excel', owner: 'Maya Patel', initials: 'MP', title: 'Excel formulas', description: 'I’m making a class budget spreadsheet and need help with SUM and basic formulas.', minutes: 30, units: 1, time: 'Tomorrow afternoon', location: 'Online or campus library', category: 'Tutoring' },
   { id: 'nina-slides', owner: 'Nina Davis', initials: 'ND', title: 'Presentation feedback', description: 'I would appreciate a second pair of eyes on a short class presentation.', minutes: 30, units: 1, time: 'Thursday afternoon', location: 'Campus library', category: 'Creative' },
   { id: 'owen-guitar', owner: 'Owen Kim', initials: 'OK', title: 'Beginner guitar chords', description: 'Help me learn a few beginner chords before my first lesson.', minutes: 30, units: 1, time: 'Friday evening', location: 'Online', category: 'Creative' },
   { id: 'lena-photos', owner: 'Lena Brooks', initials: 'LB', title: 'Organize phone photos', description: 'Show me a simple way to sort and back up my photos.', minutes: 60, units: 2, time: 'Saturday morning', location: 'Student Union', category: 'Tech' },
@@ -48,7 +50,7 @@ const at = (days: number, hour: number, minute = 0, reference = new Date()) => {
 export const createId = (kind: string) => `${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
 const seedExchanges = (): Exchange[] => [
-  { id: 'seed-jordan-confirmed', sourceId: 'seed-jordan-confirmed', kind: 'receive', title: 'Quick bike tune-up', person: 'Jordan Lee', initials: 'JL', units: 1, minutes: 30, status: 'confirmed', time: at(1, 15, 30), location: 'Campus Library bike racks', note: 'We’ll check the tire and make a few basic adjustments.', createdAt: Date.now() - 86_400_000, alexConfirmed: false, otherConfirmed: false },
+  { id: 'seed-noah-confirmed', sourceId: 'seed-noah-confirmed', kind: 'receive', title: 'Excel tutoring', person: 'Noah Williams', initials: 'NW', units: 1, minutes: 30, status: 'confirmed', time: at(1, 15, 30), location: 'Online', note: 'We’ll work through a class spreadsheet together.', createdAt: Date.now() - 86_400_000, alexConfirmed: false, otherConfirmed: false },
   { id: 'seed-emma-finish', sourceId: 'seed-emma-finish', kind: 'provide', title: 'Presentation feedback', person: 'Emma Brooks', initials: 'EB', units: 1, minutes: 30, status: 'awaiting_completion_confirmation', time: at(-1, 17), location: 'Student Union main entrance', note: 'We reviewed the slide order and timing.', createdAt: Date.now() - 172_800_000, alexConfirmed: false, otherConfirmed: true },
   { id: 'seed-sofia-progress', sourceId: 'seed-sofia-progress', kind: 'provide', title: 'Conversational Spanish', person: 'Sofia Rivera', initials: 'SR', units: 2, minutes: 60, status: 'in_progress', time: at(0, 16), location: 'Campus café seating', note: 'Practice introductions and everyday phrases.', createdAt: Date.now() - 216_000_000, alexConfirmed: false, otherConfirmed: false },
   { id: 'seed-noah-offer', sourceId: 'seed-noah-offer', kind: 'provide', title: 'Intro statistics help', person: 'Noah Williams', initials: 'NW', units: 2, minutes: 60, status: 'awaiting_acceptance', time: at(3, 14), location: 'Online', note: 'I can review the practice problems with you.', createdAt: Date.now() - 259_200_000, alexConfirmed: false, otherConfirmed: false },
@@ -62,7 +64,7 @@ export const initialState = (): AppState => ({
   exchanges: seedExchanges(),
   transactions: [
     { id: 'tx-laptop-start', label: 'Laptop help from Marcus Chen', detail: '60 minutes · Laptop troubleshooting', delta: -2, date: 'Nov 2026' },
-    { id: 'tx-opening', label: 'Beginning time-credit allocation', detail: 'Fictional opening balance · 2.0 credits', delta: 4, date: 'Nov 2026' },
+    { id: 'tx-opening', label: 'Welcome to SkillSwap!', detail: 'Your starting balance · 2.0 credits', delta: 4, date: 'Nov 2026' },
   ],
   listings: [], requests: COMMUNITY_REQUESTS.map((request) => ({ ...request })), activeTab: 'upcoming', reported: [], blocked: [], reviews: [],
 })
@@ -104,8 +106,14 @@ export function loadState(raw: string | null): AppState {
     const state = { ...initialState(), ...parsed, activeTab: savedTab === 'ongoing' ? 'upcoming' : savedTab as AppState['activeTab'] } as AppState
     if (state.exchanges.some((e) => !e.id || !e.sourceId) || availableUnits(state) < 0) return initialState()
     const removedSeedIds = new Set(['seed-maya-confirmed', 'seed-excel-complete'])
-    if (state.exchanges.some((exchange) => removedSeedIds.has(exchange.id))) {
-      const transactions = state.transactions.filter((transaction) => transaction.id !== 'tx-excel-start').map((transaction) => transaction.id === 'tx-opening' ? { ...transaction, detail: 'Fictional opening balance · 2.0 credits', delta: transaction.delta + 1 } : transaction)
+    const hasLegacyExcelTransaction = state.transactions.some((transaction) => transaction.id === 'tx-excel-start')
+    const shouldNormalizeWelcome = state.transactions.some((transaction) => transaction.id === 'tx-opening' && transaction.label !== 'Welcome to SkillSwap!')
+    if (state.exchanges.some((exchange) => removedSeedIds.has(exchange.id)) || hasLegacyExcelTransaction || shouldNormalizeWelcome) {
+      const transactions = state.transactions.filter((transaction) => transaction.id !== 'tx-excel-start').map((transaction) => {
+        if (transaction.id !== 'tx-opening') return transaction
+        const delta = transaction.delta + (hasLegacyExcelTransaction ? 1 : 0)
+        return { ...transaction, label: 'Welcome to SkillSwap!', detail: `Your starting balance · ${(delta / 2).toFixed(1)} credits`, delta }
+      })
       return { ...state, exchanges: state.exchanges.filter((exchange) => !removedSeedIds.has(exchange.id)), transactions }
     }
     return state

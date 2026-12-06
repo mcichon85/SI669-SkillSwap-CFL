@@ -1,6 +1,6 @@
 # SkillSwap presentation guide
 
-## Booking to Ongoing Exchanges
+## Booking to Upcoming Exchanges
 
 1. Launch the app. It opens on Discover as Alex Morgan.
 2. Tap the featured bike-repair card, **Flat tire before class?**
@@ -8,17 +8,17 @@
 4. Select a time and **Campus Library bike racks**. Add an optional note if useful.
 5. Tap **Request exchange · 0.5 credits**.
 6. The confirmation view says the request is **Awaiting acceptance**. Tap **View exchange**.
-7. Ongoing Exchanges opens with the new request at the top. Open it to show its details.
+7. Upcoming opens with the new request at the top. Open it to show its details.
 
 The request does not claim that Jordan accepted. After booking, the wallet reads:
 
 - Total: 1.0 credit.
-- Reserved: 0.5 credits.
-- Available: 0.5 credits.
+- Reserved: 1.0 credit, including the seeded Excel tutoring session.
+- Available: 0.0 credits.
 
 ## Reset before rehearsal
 
-Open **Profile**, scroll to **Settings**, tap **Reset local data**, then confirm **Reset data**. This restores the initial fictional records and the 1.0-credit starting wallet on this device. Reopen Discover before starting the walkthrough.
+Open **Profile**, scroll to **Settings**, tap **Reset local data**, then confirm **Reset data**. This restores the initial fictional records and the 1.0-credit wallet on this device. Reopen Discover before starting the walkthrough.
 
 ## Phone and presentation display
 
@@ -30,8 +30,8 @@ Open **Profile**, scroll to **Settings**, tap **Reset local data**, then confirm
 
 ## Backup-video recording checklist
 
-- Reset local data and verify the starting available balance is 1.0 credit.
-- Record the complete path: Discover → bike listing → details → time and location → note → request confirmation → Ongoing Exchanges → exchange details.
+- Reset local data and verify the starting total is 1.0 credit, with 0.5 reserved and 0.5 available.
+- Record the complete path: Discover → bike listing → details → time and location → note → request confirmation → Upcoming → exchange details.
 - Keep the **Awaiting acceptance** status visible in the recording.
 - Include the wallet values after the booking if time permits.
 - Record in portrait orientation with readable text and no personal notifications visible.

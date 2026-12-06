@@ -54,6 +54,15 @@ describe('SkillSwap screens and classroom interactions', () => {
     expect(screen.getByText('Laptop troubleshooting')).toBeTruthy()
     expect(screen.queryByText('Beginner guitar')).toBeNull()
     pressText('All')
+    pressText('Tutoring')
+    expect(screen.getByText('Excel tutoring')).toBeTruthy()
+    expect(screen.getByText('Résumé feedback')).toBeTruthy()
+    expect(screen.queryByText('Laptop troubleshooting')).toBeNull()
+    pressText('Creative')
+    expect(screen.getByText('Watercolor painting')).toBeTruthy()
+    expect(screen.getByText('Beginner guitar')).toBeTruthy()
+    expect(screen.queryByText('Résumé feedback')).toBeNull()
+    pressText('All')
     pressText('Flat tire before class?')
     expect(await screen.findByText('Quick bike tune-up')).toBeTruthy()
     expect(screen.getByText('Neighbor reviews')).toBeTruthy()
@@ -64,10 +73,12 @@ describe('SkillSwap screens and classroom interactions', () => {
     await openApp()
     const listings = [
       ['Conversational Spanish', 'Sofia Rivera'],
+      ['Excel tutoring', 'Noah Williams'],
       ['Résumé feedback', 'Priya Shah'],
       ['Laptop troubleshooting', 'Marcus Chen'],
       ['Beginner guitar', 'Emma Brooks'],
       ['Intro statistics help', 'Noah Williams'],
+      ['Watercolor painting', 'Isabella Turner'],
     ]
     for (const [title, owner] of listings) {
       const search = screen.getByLabelText('Search skills or neighbors')
@@ -184,7 +195,7 @@ describe('SkillSwap screens and classroom interactions', () => {
     fireEvent.change(screen.getByLabelText('Availability'), { target: { value: 'Saturday mornings' } })
     fireEvent.change(screen.getByLabelText('Approximate service area'), { target: { value: 'Campus library' } })
     pressText('60 min')
-    fireEvent.click(screen.getByRole('button', { name: 'Tech' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tutoring' }))
     pressText('Creative')
     pressText('Online')
     fireEvent.click(screen.getByRole('button', { name: 'Publish your skill' }))
@@ -212,25 +223,31 @@ describe('SkillSwap screens and classroom interactions', () => {
     expect(screen.getByText('Laptop troubleshooting')).toBeTruthy()
     expect(screen.queryByText('Excel basics')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Upcoming' }))
-    expect(screen.getByText('Quick bike tune-up')).toBeTruthy()
+    expect(screen.getByText('Excel tutoring')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Needs confirmation' }))
     pressText('Presentation feedback')
     expect(await screen.findByText('Awaiting completion confirmation')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm completion' }))
     expect(await screen.findByText('Exchange completed and the wallet was updated.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+    pressText('Profile')
+    fireEvent.click(await screen.findByRole('button', { name: 'View all transaction history' }))
+    expect(await screen.findByText('Transaction history')).toBeTruthy()
+    expect(screen.getByText('Help for Emma Brooks')).toBeTruthy()
+    expect(screen.getByText('Welcome to SkillSwap!')).toBeTruthy()
   })
 
   it('starts a confirmed exchange and saves a review and issue report for completed history', async () => {
     await openApp()
     pressText('Exchanges')
-    pressText('Quick bike tune-up')
+    pressText('Excel tutoring')
     fireEvent.click(await screen.findByRole('button', { name: 'Start session' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Mark session complete' }))
     expect(await screen.findByText('Completion saved. The other member must confirm before credits move.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Confirm completion' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Needs confirmation' }))
-    expect(screen.getByText('Quick bike tune-up')).toBeTruthy()
+    expect(screen.getByText('Excel tutoring')).toBeTruthy()
     expect(screen.queryByText('Awaiting completion confirmation')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Completed' }))
     pressText('Laptop troubleshooting')
@@ -247,7 +264,8 @@ describe('SkillSwap screens and classroom interactions', () => {
     expect(await screen.findByText('Total credits')).toBeTruthy()
     expect(screen.getByText('Reserved credits')).toBeTruthy()
     expect(screen.getByText('Available credits')).toBeTruthy()
-    expect(screen.getByText('Beginning time-credit allocation')).toBeTruthy()
+    expect(screen.getByText('Welcome to SkillSwap!')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'View all transaction history' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'How credits work' }))
     expect(await screen.findByText('Your time is your currency.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'See the Swap Path' }))

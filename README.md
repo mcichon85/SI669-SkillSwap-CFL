@@ -38,14 +38,15 @@ npm test
 
 ## Seed data and wallet
 
-People, availability, reviews, requests, and exchanges are fictional. Alex begins with 1.0 available credit and 0.0 reserved. The wallet ledger is balanced in half-credit units:
+People, availability, reviews, requests, and exchanges are fictional. Alex begins with 1.0 total credit: 0.5 is reserved for a confirmed Excel tutoring session with Noah, and 0.5 is available. The wallet ledger is balanced in half-credit units:
 
-- Opening allocation: +1.5 credits.
+- Welcome to SkillSwap opening allocation: +2.0 credits.
 - Completed laptop troubleshooting: −1.0 credit.
-- Completed Excel help: +0.5 credit.
 - Current total: 1.0 credit.
 
 Thirty minutes equals 0.5 credits. A received-service request reserves credits without lowering the total. Cancelling a pending request releases that reservation. Providing help does not reserve credits; earned or spent credits are recorded when completion is confirmed.
+
+The profile shows the two latest wallet transactions. When there are more than two, **View all** opens the full transaction history.
 
 The app stores its state under the `skillswap-local-v1` AsyncStorage key. It hydrates that state before showing data-dependent screens and seeds the initial records only when the stored state is missing or invalid. Use **Profile → Settings → Reset local data** to confirm a reset. The reset removes only SkillSwap's storage key.
 
