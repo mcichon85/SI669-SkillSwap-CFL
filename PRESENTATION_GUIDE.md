@@ -1,0 +1,38 @@
+# SkillSwap presentation guide
+
+## Booking to Ongoing Exchanges
+
+1. Launch the app. It opens on Discover as Alex Morgan.
+2. Tap the featured bike-repair card, **Flat tire before class?**
+3. Review Jordan Lee's Quick bike tune-up details, then tap **Choose a time**.
+4. Select a time and **Campus Library bike racks**. Add an optional note if useful.
+5. Tap **Request exchange · 0.5 credits**.
+6. The confirmation view says the request is **Awaiting acceptance**. Tap **View exchange**.
+7. Ongoing Exchanges opens with the new request at the top. Open it to show its details.
+
+The request does not claim that Jordan accepted. After booking, the wallet reads:
+
+- Total: 1.0 credit.
+- Reserved: 0.5 credits.
+- Available: 0.5 credits.
+
+## Reset before rehearsal
+
+Open **Profile**, scroll to **Settings**, tap **Reset local data**, then confirm **Reset data**. This restores the initial fictional records and the 1.0-credit starting wallet on this device. Reopen Discover before starting the walkthrough.
+
+## Phone and presentation display
+
+1. Install Expo Go on the presentation phone and install Node.js 22.13 or newer on the computer.
+2. In this repository, run `npm install` and `npx expo start`.
+3. Connect the phone and computer to the same Wi-Fi network, then scan Expo's QR code. If the network blocks local connections, use `npx expo start --tunnel`.
+4. Set the phone to a comfortable brightness, silence unrelated notifications, and use portrait orientation.
+5. Mirror the phone to the classroom display before opening the app. Keep the computer's Expo terminal available in case Metro needs a restart.
+
+## Backup-video recording checklist
+
+- Reset local data and verify the starting available balance is 1.0 credit.
+- Record the complete path: Discover → bike listing → details → time and location → note → request confirmation → Ongoing Exchanges → exchange details.
+- Keep the **Awaiting acceptance** status visible in the recording.
+- Include the wallet values after the booking if time permits.
+- Record in portrait orientation with readable text and no personal notifications visible.
+- Check the saved video and audio before the presentation.
