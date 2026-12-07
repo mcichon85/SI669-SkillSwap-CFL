@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  availableUnits, createExchange, initialState, loadState, offerToHelp, publishListing,
-  resetState, reservedUnits, transitionExchange,
+  availableUnits, createExchange, exchangeSortTime, formatExchangeTime, initialState, loadState, offerToHelp, publishListing,
+  resetState, reservedUnits, saveIssueReport, saveReview, transitionExchange,
 } from './model'
 
 const bike = { id: 'jordan-bike', owner: 'Jordan Lee', initials: 'JL', title: 'Quick bike tune-up', category: 'Repairs', description: 'Basic tire checks and adjustments.', minutes: 30, units: 1, distance: '0.3 mi', availability: 'Today', rating: '4.9', reviews: 18 }
@@ -38,6 +38,24 @@ describe('SkillSwap community state', () => {
     expect(second.exchanges.filter((item) => item.id === 'booking-test')).toHaveLength(1)
   })
 
+  it('orders ISO bookings before later relative afternoon requests', () => {
+    const state = initialState()
+    const tomorrowAtEleven = new Date()
+    tomorrowAtEleven.setDate(tomorrowAtEleven.getDate() + 1)
+    tomorrowAtEleven.setHours(11, 0, 0, 0)
+    const bikeBooking = createExchange(state, { ...bike, id: 'jordan-bike', owner: 'Jordan Lee' }, tomorrowAtEleven.toISOString(), 'Campus Library bike racks', '', 'bike-soon')
+    const mayaOffer = offerToHelp(state, state.requests[0], '', 'Online', 'maya-afternoon')
+    expect(exchangeSortTime(bikeBooking.exchanges[0])).toBeLessThan(exchangeSortTime(mayaOffer.exchanges[0]))
+  })
+
+  it('formats relative exchange times as concrete dates', () => {
+    const createdAt = new Date(2026, 11, 6, 10, 0, 0, 0).getTime()
+    const expectedDate = new Date(2026, 11, 7, 15, 0, 0, 0)
+    const formatted = formatExchangeTime('Tomorrow afternoon', createdAt)
+    expect(formatted).toBe(expectedDate.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))
+    expect(formatted).not.toMatch(/today|tomorrow|yesterday/i)
+  })
+
   it('rejects a booking that costs more than the available wallet', () => {
     expect(() => createExchange(initialState(), { ...bike, units: 3, minutes: 90 }, '2027-01-12T16:00:00.000Z', 'Library', '', 'too-expensive')).toThrow(/not have enough available credits/)
   })
@@ -61,11 +79,53 @@ describe('SkillSwap community state', () => {
     expect(() => offerToHelp(offered, request, 'Another offer', 'Online', 'offer-two')).toThrow(/already have an active offer/)
   })
 
+  it('lets a Maya demo offer progress from acceptance directly to two completion confirmations', () => {
+    const state = initialState()
+    const offer = offerToHelp(state, state.requests[0], 'I can help with SUM.', 'Online', 'maya-demo')
+    const accepted = transitionExchange(offer, 'maya-demo', 'pretend-maya-accept')
+    expect(accepted.exchanges[0].status).toBe('confirmed')
+    expect(transitionExchange(accepted, 'maya-demo', 'start')).toBe(accepted)
+    const mayaConfirmed = transitionExchange(accepted, 'maya-demo', 'pretend-maya-confirm')
+    expect(mayaConfirmed.exchanges[0]).toMatchObject({ status: 'awaiting_completion_confirmation', otherConfirmed: true, alexConfirmed: false })
+    const completed = transitionExchange(mayaConfirmed, 'maya-demo', 'confirm-completion')
+    expect(completed.exchanges[0]).toMatchObject({ status: 'completed', otherConfirmed: true, alexConfirmed: true })
+    expect(completed.totalUnits).toBe(state.totalUnits + 1)
+    expect(completed.transactions[0]).toMatchObject({ label: 'Help for Maya Patel', delta: 1 })
+    expect(transitionExchange(completed, 'maya-demo', 'confirm-completion')).toBe(completed)
+  })
+
+  it('keeps the Maya-only acceptance action scoped to Maya offers', () => {
+    const state = initialState()
+    const offer = offerToHelp(state, state.requests[1], 'I can help with slides.', 'Campus library', 'not-maya-demo')
+    expect(transitionExchange(offer, 'not-maya-demo', 'pretend-maya-accept')).toBe(offer)
+  })
+
+  it('lets Jordan accept a bike booking and either participant confirm completion first', () => {
+    const booked = booking(initialState(), 'jordan-demo')
+    const accepted = transitionExchange(booked, 'jordan-demo', 'pretend-jordan-accept')
+    expect(accepted.exchanges[0].status).toBe('confirmed')
+    const alexConfirms = transitionExchange(accepted, 'jordan-demo', 'confirm-completion')
+    expect(alexConfirms.exchanges[0]).toMatchObject({ status: 'awaiting_completion_confirmation', alexConfirmed: true, otherConfirmed: false })
+    const completed = transitionExchange(alexConfirms, 'jordan-demo', 'pretend-jordan-confirm')
+    expect(completed.exchanges[0]).toMatchObject({ status: 'completed', alexConfirmed: true, otherConfirmed: true })
+    expect(completed.totalUnits).toBe(1)
+    expect(completed.transactions[0]).toMatchObject({ label: 'Help from Jordan Lee', delta: -1 })
+  })
+
+  it('saves a star rating and the reason submitted with an exchange report', () => {
+    const state = initialState()
+    const rated = saveReview(state, 'seed-laptop-complete', '', 4)
+    expect(rated.reviews[0]).toMatchObject({ exchangeId: 'seed-laptop-complete', text: '', rating: 4 })
+    const reported = saveIssueReport(rated, 'seed-laptop-complete', 'The member did not arrive.')
+    expect(reported.issueReports[0]).toMatchObject({ exchangeId: 'seed-laptop-complete', reason: 'The member did not arrive.' })
+    expect(reported.reported).toContain('exchange:seed-laptop-complete')
+    expect(saveIssueReport(reported, 'seed-laptop-complete', 'Another reason')).toBe(reported)
+  })
+
   it('requires a confirmed exchange before Alex can start the session', () => {
-    const created = booking()
-    expect(transitionExchange(created, 'booking-test', 'start')).toBe(created)
-    const confirmed = { ...created, exchanges: created.exchanges.map((item) => item.id === 'booking-test' ? { ...item, status: 'confirmed' as const } : item) }
-    expect(transitionExchange(confirmed, 'booking-test', 'start').exchanges[0].status).toBe('in_progress')
+    const state = initialState()
+    expect(transitionExchange(state, 'seed-noah-offer', 'start')).toBe(state)
+    expect(transitionExchange(state, 'seed-noah-confirmed', 'start').exchanges.find((item) => item.id === 'seed-noah-confirmed')?.status).toBe('in_progress')
   })
 
   it('waits for the other confirmation and transfers credits only once', () => {
@@ -90,7 +150,7 @@ describe('SkillSwap community state', () => {
   it('migrates the previous Ongoing tab preference without discarding saved exchanges', () => {
     const legacyState = { ...initialState(), activeTab: 'ongoing' }
     const restored = loadState(JSON.stringify(legacyState))
-    expect(restored.activeTab).toBe('upcoming')
+    expect(restored.activeTab).toBe('incomplete')
     expect(restored.exchanges).toHaveLength(legacyState.exchanges.length)
   })
 

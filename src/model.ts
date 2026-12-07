@@ -15,10 +15,12 @@ export interface Transaction { id: string; label: string; detail: string; delta:
 export interface UserListing extends Listing { availability: string; online: boolean }
 export interface CommunityRequest { id: string; owner: string; initials: string; title: string; description: string; minutes: number; units: number; time: string; location: string; category: string }
 export interface UserProfile { name: string; community: string; joined: string; offers: string[]; wants: string[] }
+export interface Review { exchangeId: string; text: string; rating: number; createdAt: number }
+export interface IssueReport { exchangeId: string; reason: string; createdAt: number }
 export interface AppState {
   version: 1; profile: UserProfile; totalUnits: number; exchanges: Exchange[]; transactions: Transaction[]
-  listings: UserListing[]; requests: CommunityRequest[]; activeTab: 'upcoming' | 'needs-confirmation' | 'completed'; reported: string[]
-  blocked: string[]; reviews: { exchangeId: string; text: string; createdAt: number }[]
+  listings: UserListing[]; requests: CommunityRequest[]; activeTab: 'needs-confirmation' | 'incomplete' | 'completed'; reported: string[]
+  blocked: string[]; reviews: Review[]; issueReports: IssueReport[]
 }
 
 export const STORAGE_KEY = 'skillswap-local-v1'
@@ -66,18 +68,36 @@ export const initialState = (): AppState => ({
     { id: 'tx-laptop-start', label: 'Laptop help from Marcus Chen', detail: '60 minutes · Laptop troubleshooting', delta: -2, date: 'Nov 2026' },
     { id: 'tx-opening', label: 'Welcome to SkillSwap!', detail: 'Your starting balance · 2.0 credits', delta: 4, date: 'Nov 2026' },
   ],
-  listings: [], requests: COMMUNITY_REQUESTS.map((request) => ({ ...request })), activeTab: 'upcoming', reported: [], blocked: [], reviews: [],
+  listings: [], requests: COMMUNITY_REQUESTS.map((request) => ({ ...request })), activeTab: 'needs-confirmation', reported: [], blocked: [], reviews: [], issueReports: [],
 })
 
 export const formatCredits = (units: number) => `${(units / 2).toFixed(1)} ${units === 2 ? 'credit' : 'credits'}`
 export const availableUnits = (state: AppState) => state.totalUnits - state.exchanges.filter((e) => e.kind === 'receive' && ['awaiting_acceptance', 'confirmed', 'in_progress', 'awaiting_completion_confirmation'].includes(e.status)).reduce((sum, e) => sum + e.units, 0)
 export const reservedUnits = (state: AppState) => state.totalUnits - availableUnits(state)
 export const statusLabel = (status: Status) => ({ awaiting_acceptance: 'Awaiting acceptance', confirmed: 'Confirmed', in_progress: 'In progress', awaiting_completion_confirmation: 'Awaiting completion confirmation', completed: 'Completed', cancelled: 'Cancelled' })[status]
-export const formatExchangeTime = (value: string) => {
-  const date = new Date(value)
-  if (Number.isNaN(date.valueOf())) return value
-  return date.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const resolveExchangeDate = (value: string, reference: number) => {
+  const exact = Date.parse(value)
+  if (Number.isFinite(exact)) return new Date(exact)
+  const date = new Date(reference)
+  const time = value.toLowerCase()
+  const weekdayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+  if (time.includes('tomorrow')) date.setDate(date.getDate() + 1)
+  else if (!time.includes('today')) {
+    const targetDay = weekdayNames.findIndex((day) => time.includes(day))
+    if (targetDay >= 0) {
+      let daysAway = (targetDay - date.getDay() + 7) % 7
+      if (daysAway === 0) daysAway = 7
+      date.setDate(date.getDate() + daysAway)
+    }
+  }
+  if (time.includes('morning')) date.setHours(9, 0, 0, 0)
+  else if (time.includes('afternoon')) date.setHours(15, 0, 0, 0)
+  else if (time.includes('evening')) date.setHours(18, 0, 0, 0)
+  return date
 }
+export const formatExchangeTime = (value: string, reference = Date.now()) =>
+  resolveExchangeDate(value, reference).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+export const exchangeSortTime = (exchange: Exchange) => resolveExchangeDate(exchange.time, exchange.createdAt).getTime()
 
 const validStatus = (status: unknown): status is Status => ['awaiting_acceptance', 'confirmed', 'in_progress', 'awaiting_completion_confirmation', 'completed', 'cancelled'].includes(String(status))
 const validExchange = (entry: unknown): entry is Exchange => {
@@ -96,14 +116,24 @@ const validateListing = (entry: unknown): entry is UserListing => {
   const item = entry as Partial<UserListing>
   return ['id', 'owner', 'initials', 'title', 'category', 'description', 'distance', 'availability', 'rating'].every((key) => typeof item[key as keyof UserListing] === 'string') && Number.isInteger(item.minutes) && Number.isInteger(item.units) && Number.isInteger(item.reviews) && typeof item.online === 'boolean'
 }
+const validReview = (entry: unknown): entry is Review => {
+  if (!entry || typeof entry !== 'object') return false
+  const review = entry as Partial<Review>
+  return typeof review.exchangeId === 'string' && typeof review.text === 'string' && (review.rating === undefined || (Number.isInteger(review.rating) && review.rating >= 0 && review.rating <= 5)) && typeof review.createdAt === 'number'
+}
+const validIssueReport = (entry: unknown): entry is IssueReport => {
+  if (!entry || typeof entry !== 'object') return false
+  const report = entry as Partial<IssueReport>
+  return typeof report.exchangeId === 'string' && typeof report.reason === 'string' && typeof report.createdAt === 'number'
+}
 
 export function loadState(raw: string | null): AppState {
   if (!raw) return initialState()
   try {
     const parsed = JSON.parse(raw) as Partial<AppState>
     const savedTab = (parsed as { activeTab?: string }).activeTab
-    if (parsed.version !== 1 || !parsed.profile || typeof parsed.profile.name !== 'string' || typeof parsed.profile.community !== 'string' || typeof parsed.profile.joined !== 'string' || !isStringArray(parsed.profile.offers) || !isStringArray(parsed.profile.wants) || !Array.isArray(parsed.exchanges) || !parsed.exchanges.every(validExchange) || !Array.isArray(parsed.transactions) || !parsed.transactions.every((tx) => tx && typeof tx.id === 'string' && typeof tx.label === 'string' && typeof tx.detail === 'string' && Number.isInteger(tx.delta) && typeof tx.date === 'string') || !Array.isArray(parsed.listings) || !parsed.listings.every(validateListing) || !Array.isArray(parsed.requests) || !parsed.requests.every(validRequest) || !Array.isArray(parsed.reported) || !isStringArray(parsed.reported) || !Array.isArray(parsed.blocked) || !isStringArray(parsed.blocked) || !Array.isArray(parsed.reviews) || !parsed.reviews.every((review) => review && typeof review.exchangeId === 'string' && typeof review.text === 'string' && typeof review.createdAt === 'number') || !Number.isInteger(parsed.totalUnits) || (parsed.totalUnits ?? -1) < 0 || !['ongoing', 'upcoming', 'needs-confirmation', 'completed'].includes(String(savedTab))) return initialState()
-    const state = { ...initialState(), ...parsed, activeTab: savedTab === 'ongoing' ? 'upcoming' : savedTab as AppState['activeTab'] } as AppState
+    if (parsed.version !== 1 || !parsed.profile || typeof parsed.profile.name !== 'string' || typeof parsed.profile.community !== 'string' || typeof parsed.profile.joined !== 'string' || !isStringArray(parsed.profile.offers) || !isStringArray(parsed.profile.wants) || !Array.isArray(parsed.exchanges) || !parsed.exchanges.every(validExchange) || !Array.isArray(parsed.transactions) || !parsed.transactions.every((tx) => tx && typeof tx.id === 'string' && typeof tx.label === 'string' && typeof tx.detail === 'string' && Number.isInteger(tx.delta) && typeof tx.date === 'string') || !Array.isArray(parsed.listings) || !parsed.listings.every(validateListing) || !Array.isArray(parsed.requests) || !parsed.requests.every(validRequest) || !Array.isArray(parsed.reported) || !isStringArray(parsed.reported) || !Array.isArray(parsed.blocked) || !isStringArray(parsed.blocked) || !Array.isArray(parsed.reviews) || !parsed.reviews.every(validReview) || (parsed.issueReports !== undefined && (!Array.isArray(parsed.issueReports) || !parsed.issueReports.every(validIssueReport))) || !Number.isInteger(parsed.totalUnits) || (parsed.totalUnits ?? -1) < 0 || !['ongoing', 'upcoming', 'needs-confirmation', 'incomplete', 'completed'].includes(String(savedTab))) return initialState()
+    const state = { ...initialState(), ...parsed, reviews: parsed.reviews.map((review) => ({ ...review, rating: review.rating ?? 0 })), issueReports: parsed.issueReports ?? [], activeTab: savedTab === 'upcoming' || savedTab === 'ongoing' ? 'incomplete' : savedTab as AppState['activeTab'] } as AppState
     if (state.exchanges.some((e) => !e.id || !e.sourceId) || availableUnits(state) < 0) return initialState()
     const removedSeedIds = new Set(['seed-maya-confirmed', 'seed-excel-complete'])
     const hasLegacyExcelTransaction = state.transactions.some((transaction) => transaction.id === 'tx-excel-start')
@@ -128,17 +158,30 @@ export function createExchange(state: AppState, listing: Listing, time: string, 
   return { ...state, exchanges: [exchange, ...state.exchanges] }
 }
 
-export type ExchangeAction = 'start' | 'session-complete' | 'confirm-completion' | 'cancel'
+export type ExchangeAction = 'start' | 'session-complete' | 'confirm-completion' | 'cancel' | 'pretend-maya-accept' | 'pretend-maya-confirm' | 'pretend-jordan-accept' | 'pretend-jordan-confirm'
 export function transitionExchange(state: AppState, id: string, action: ExchangeAction): AppState {
   const found = state.exchanges.find((e) => e.id === id)
   if (!found) return state
   let status = found.status
+  const isMayaOffer = found.kind === 'provide' && found.person === 'Maya Patel'
+  const isJordanBike = found.kind === 'receive' && found.person === 'Jordan Lee' && found.sourceId === 'jordan-bike'
+  const isDemoExchange = isMayaOffer || isJordanBike
   if (action === 'cancel' && found.status === 'awaiting_acceptance') status = 'cancelled'
-  if (action === 'start' && found.status === 'confirmed') status = 'in_progress'
-  if (action === 'session-complete' && found.status === 'in_progress') status = 'awaiting_completion_confirmation'
-  if (action === 'confirm-completion' && found.status === 'awaiting_completion_confirmation' && found.otherConfirmed && !found.alexConfirmed) status = 'completed'
-  if (status === found.status) return state
-  const exchanges = state.exchanges.map((e) => e.id === id ? { ...e, status, ...(action === 'confirm-completion' ? { alexConfirmed: true } : {}) } : e)
+  if (action === 'pretend-maya-accept' && isMayaOffer && found.status === 'awaiting_acceptance') status = 'confirmed'
+  if (action === 'pretend-jordan-accept' && isJordanBike && found.status === 'awaiting_acceptance') status = 'confirmed'
+  if (!isDemoExchange && action === 'start' && found.status === 'confirmed') status = 'in_progress'
+  if (!isDemoExchange && action === 'session-complete' && found.status === 'in_progress') status = 'awaiting_completion_confirmation'
+  const canConfirmDemo = isDemoExchange && ['confirmed', 'awaiting_completion_confirmation'].includes(found.status)
+  const alexConfirmedNow = action === 'confirm-completion' && !found.alexConfirmed && (canConfirmDemo || (found.status === 'awaiting_completion_confirmation' && found.otherConfirmed))
+  const partnerConfirmAction = action === 'pretend-maya-confirm' ? isMayaOffer : action === 'pretend-jordan-confirm' ? isJordanBike : false
+  const partnerConfirmedNow = partnerConfirmAction && !found.otherConfirmed && ['confirmed', 'awaiting_completion_confirmation'].includes(found.status)
+  if (isDemoExchange && (alexConfirmedNow || partnerConfirmedNow)) {
+    const alexConfirmed = found.alexConfirmed || alexConfirmedNow
+    const partnerConfirmed = found.otherConfirmed || partnerConfirmedNow
+    status = alexConfirmed && partnerConfirmed ? 'completed' : alexConfirmed || partnerConfirmed ? 'awaiting_completion_confirmation' : 'confirmed'
+  } else if (action === 'confirm-completion' && found.status === 'awaiting_completion_confirmation' && found.otherConfirmed && !found.alexConfirmed) status = 'completed'
+  if (status === found.status && !alexConfirmedNow && !partnerConfirmedNow) return state
+  const exchanges = state.exchanges.map((e) => e.id === id ? { ...e, status, ...(alexConfirmedNow ? { alexConfirmed: true } : {}), ...(partnerConfirmedNow ? { otherConfirmed: true } : {}) } : e)
   let totalUnits = state.totalUnits
   let transactions = state.transactions
   if (status === 'completed') {
@@ -160,8 +203,13 @@ export function publishListing(state: AppState, listing: UserListing): AppState 
   if (![30, 60, 90].includes(listing.minutes) || listing.units !== listing.minutes / 30) throw new Error('Choose a valid session length.')
   return { ...state, listings: [listing, ...state.listings] }
 }
-export function saveReview(state: AppState, exchangeId: string, text: string): AppState {
-  if (!text.trim() || state.reviews.some((review) => review.exchangeId === exchangeId)) return state
-  return { ...state, reviews: [...state.reviews, { exchangeId, text: text.trim(), createdAt: Date.now() }] }
+export function saveReview(state: AppState, exchangeId: string, text: string, rating: number): AppState {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5 || state.reviews.some((review) => review.exchangeId === exchangeId)) return state
+  return { ...state, reviews: [...state.reviews, { exchangeId, text: text.trim(), rating, createdAt: Date.now() }] }
+}
+export function saveIssueReport(state: AppState, exchangeId: string, reason: string): AppState {
+  const trimmed = reason.trim()
+  if (!trimmed || state.reported.includes(`exchange:${exchangeId}`)) return state
+  return { ...state, reported: [...state.reported, `exchange:${exchangeId}`], issueReports: [...state.issueReports, { exchangeId, reason: trimmed, createdAt: Date.now() }] }
 }
 export function resetState(): AppState { return initialState() }

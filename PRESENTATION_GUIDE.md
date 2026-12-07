@@ -1,6 +1,6 @@
 # SkillSwap presentation guide
 
-## Booking to Upcoming Exchanges
+## Booking to Needs confirmation
 
 1. Launch the app. It opens on Discover as Alex Morgan.
 2. Tap the featured bike-repair card, **Flat tire before class?**
@@ -8,7 +8,9 @@
 4. Select a time and **Campus Library bike racks**. Add an optional note if useful.
 5. Tap **Request exchange · 0.5 credits**.
 6. The confirmation view says the request is **Awaiting acceptance**. Tap **View exchange**.
-7. Upcoming opens with the new request at the top. Open it to show its details.
+7. Needs confirmation opens with the new request at the top. Open it to show its details.
+8. On the exchange page, tap **Pretend Jordan accepted**. Return to Discover is available while the exchange is active.
+9. Tap **Confirm completion** and **Pretend Jordan confirmed completion** in either order to finish the demo exchange.
 
 The request does not claim that Jordan accepted. After booking, the wallet reads:
 
@@ -31,7 +33,7 @@ Open **Profile**, scroll to **Settings**, tap **Reset local data**, then confirm
 ## Backup-video recording checklist
 
 - Reset local data and verify the starting total is 1.0 credit, with 0.5 reserved and 0.5 available.
-- Record the complete path: Discover → bike listing → details → time and location → note → request confirmation → Upcoming → exchange details.
+- Record the complete path: Discover → bike listing → details → time and location → note → request confirmation → Needs confirmation → exchange details.
 - Keep the **Awaiting acceptance** status visible in the recording.
 - Include the wallet values after the booking if time permits.
 - Record in portrait orientation with readable text and no personal notifications visible.
